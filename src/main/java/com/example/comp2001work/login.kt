@@ -31,24 +31,41 @@ class login : AppCompatActivity() {
             val password = etPassword.text.toString()
 
 
-            val status = dbHelper.loginUser(username, password)
+            val user = dbHelper.loginUser(username, password)
 
-            when (status) {
+            if (user != null) {
 
-                "Employee" -> {
-                    startActivity(
-                        Intent(this, home::class.java)
-                    )
+                val session = getSharedPreferences(
+                    "LoginSession",
+                    MODE_PRIVATE
+                )
+
+                session.edit()
+                    .putInt("userId", user.id)
+                    .apply()
+
+                when (user.status) {
+
+                    "Manager" -> {
+                        startActivity(
+                            Intent(this, homemanager::class.java)
+                        )
+                    }
+
+                    "Employee" -> {
+                        startActivity(
+                            Intent(this, home::class.java)
+                        )
+                    }
                 }
 
-                "Manager" -> {
-                    startActivity(
-                        Intent(this, homemanager::class.java)
-                    )
-                }
-                else -> {
-                    return@setOnClickListener
-                }
+            } else {
+
+                Toast.makeText(
+                    this,
+                    "Invalid email or password",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
