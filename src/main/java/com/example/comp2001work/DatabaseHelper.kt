@@ -67,7 +67,6 @@ class DatabaseHelper(context: Context) :
         }
     }
 
-    // REGISTER USER
     fun registerUser(
         username: String,
         email: String,
@@ -105,25 +104,23 @@ class DatabaseHelper(context: Context) :
         }
     }
 
-    // LOGIN USER
-    fun loginUser(username: String, password: String): String? {
+    fun loginUser(email: String, password: String): User? {
 
         val db = readableDatabase
 
         db.rawQuery(
             """
-        SELECT password_hash, salt, status
-        FROM employees
-        WHERE username = ?
+        SELECT id, username, email, password_hash, salt, status
+        FROM users
+        WHERE email = ?
         """.trimIndent(),
-            arrayOf(username)
+            arrayOf(email)
         ).use { cursor ->
 
             if (!cursor.moveToFirst()) return null
 
-            val storedHash = cursor.getString(0)
-            val saltString = cursor.getString(1)
-            val employeeStatus = cursor.getString(2)
+            val storedHash = cursor.getString(3)
+            val saltString = cursor.getString(4)
 
             val salt = saltString.chunked(2).map {
                 it.toInt(16).toByte()
@@ -131,11 +128,36 @@ class DatabaseHelper(context: Context) :
 
             val enteredHash = hashPassword(password, salt)
 
-            return if (storedHash == enteredHash) {
-                employeeStatus
-            } else {
-                null
+            if (storedHash != enteredHash) return null
+
+            return User(
+                id = cursor.getInt(0),
+                username = cursor.getString(1),
+                email = cursor.getString(2),
+                status = cursor.getString(5)
+            )
+        }
+    }
+    fun getUserById(userId: Int): User? {
+
+        val db = readableDatabase
+
+        db.rawQuery(
+            "SELECT id, username, email, status FROM users WHERE id = ?",
+            arrayOf(userId.toString())
+        ).use { cursor ->
+
+            if (cursor.moveToFirst()) {
+
+                return User(
+                    id = cursor.getInt(0),
+                    username = cursor.getString(1),
+                    email = cursor.getString(2),
+                    status = cursor.getString(3)
+                )
             }
         }
+
+        return null
     }
 }

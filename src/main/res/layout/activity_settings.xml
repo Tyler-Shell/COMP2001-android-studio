@@ -41,6 +41,7 @@
             android:textColor="#000000"/>
 
         <EditText
+            android:id="@+id/newP"
             android:layout_marginTop="150dp"
             android:gravity="center"
             android:layout_width="250dp"
