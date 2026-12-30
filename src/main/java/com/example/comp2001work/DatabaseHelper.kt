@@ -64,8 +64,8 @@ class DatabaseHelper(context: Context) :
     }
 
     // READ
-    fun getAllStudents(): List<String> {
-        val students = mutableListOf<String>()
+    fun getEmployees(): List<String> {
+        val Employees = mutableListOf<String>()
         val db = readableDatabase
 
         val cursor = db.rawQuery(
@@ -82,22 +82,34 @@ class DatabaseHelper(context: Context) :
                 val email = it.getString(
                     it.getColumnIndexOrThrow(COL_EMAIL)
                 )
+                val username = it.getString(
+                    it.getColumnIndexOrThrow(COL_USERNAME)
+                )
+                val password = it.getString(
+                    it.getColumnIndexOrThrow(COL_PASSWORD)
+                )
+                val status = it.getString(
+                    it.getColumnIndexOrThrow(COL_STATUS)
+                )
 
-                students.add("$id - $name - $email")
+                Employees.add("$id - $name - $email - $username - $password - $status")
             }
         }
 
         db.close()
-        return students
+        return Employees
     }
 
     // UPDATE
-    fun updateStudent(id: Int, name: String, email: String): Boolean {
+    fun updateEmployee(id: Int, name: String, email: String, username: String, password: String, status: String): Boolean {
         val db = writableDatabase
 
         val values = ContentValues().apply {
             put(COL_NAME, name)
             put(COL_EMAIL, email)
+            put(COL_USERNAME, username)
+            put(COL_PASSWORD, password)
+            put(COL_STATUS, status)
         }
 
         val result = db.update(
@@ -112,7 +124,7 @@ class DatabaseHelper(context: Context) :
     }
 
     // DELETE
-    fun deleteStudent(id: Int): Boolean {
+    fun deleteEmployee(id: Int): Boolean {
         val db = writableDatabase
 
         val result = db.delete(
