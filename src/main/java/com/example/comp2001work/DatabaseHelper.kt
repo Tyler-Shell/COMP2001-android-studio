@@ -22,6 +22,28 @@ class DatabaseHelper(context: Context) :
                 status TEXT NOT NULL
             )
         """)
+        val username = "Admin"
+        val email = "admin@example.com"
+        val password = "Admin"
+
+        val salt = ByteArray(16)
+        SecureRandom().nextBytes(salt)
+
+        val saltString = salt.joinToString("") {
+            "%02x".format(it.toInt() and 0xff)
+        }
+
+        val passwordHash = hashPassword(password, salt)
+
+        val values = ContentValues().apply {
+            put("username", username)
+            put("email", email)
+            put("password_hash", passwordHash)
+            put("salt", saltString)
+            put("status", "Manager")
+        }
+
+        db.insertOrThrow("employees", null, values)
     }
 
     override fun onUpgrade(

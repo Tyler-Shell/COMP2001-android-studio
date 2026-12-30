@@ -67,4 +67,5 @@
     <string name="userguide">User Guide</string>
     <string name="booking_guide">Booking Guide</string>
     <string name="cancellation_guide">Cancellation Guide</string>
+    <string name="login">Login</string>
 </resources>

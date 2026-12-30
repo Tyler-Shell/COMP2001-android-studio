@@ -26,16 +26,30 @@ class login : AppCompatActivity() {
         val btnLogin = findViewById<Button>(R.id.login)
 
         btnLogin.setOnClickListener {
-            val name = etName.text.toString().trim()
-            val password = etPassword.text.toString().trim()
-            val intent = Intent(this, home::class.java)
-            startActivity(intent)
-        }
-        login2_button = findViewById<Button>(R.id.login2)
 
-        login2_button.setOnClickListener {
-            val intent = Intent(this, homemanager::class.java)
-            startActivity(intent)
+            val username = etName.text.toString().trim()
+            val password = etPassword.text.toString()
+
+
+            val status = dbHelper.loginUser(username, password)
+
+            when (status) {
+
+                "Employee" -> {
+                    startActivity(
+                        Intent(this, home::class.java)
+                    )
+                }
+
+                "Manager" -> {
+                    startActivity(
+                        Intent(this, homemanager::class.java)
+                    )
+                }
+                else -> {
+                    return@setOnClickListener
+                }
+            }
         }
     }
 }
