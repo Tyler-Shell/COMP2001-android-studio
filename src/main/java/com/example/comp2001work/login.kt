@@ -3,11 +3,14 @@ package com.example.comp2001work
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 
 class login : AppCompatActivity() {
-
+    private lateinit var dbHelper: DatabaseHelper
     private lateinit var login_button: Button
     private lateinit var login2_button: Button
 
@@ -16,9 +19,15 @@ class login : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
-        login_button = findViewById<Button>(R.id.login)
+        dbHelper = DatabaseHelper(this)
 
-        login_button.setOnClickListener {
+        val etName = findViewById<EditText>(R.id.username)
+        val etPassword = findViewById<EditText>(R.id.password)
+        val btnLogin = findViewById<Button>(R.id.login)
+
+        btnLogin.setOnClickListener {
+            val name = etName.text.toString().trim()
+            val password = etPassword.text.toString().trim()
             val intent = Intent(this, home::class.java)
             startActivity(intent)
         }

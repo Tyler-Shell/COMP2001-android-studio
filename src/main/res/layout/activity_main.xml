@@ -25,6 +25,7 @@
             android:gravity="center"
             android:textColor="#000000"/>
         <EditText
+            android:id="@+id/username"
             android:layout_marginTop="150dp"
             android:gravity="center"
             android:layout_width="250dp"
@@ -34,6 +35,7 @@
             android:background="@drawable/custombutton"
             />
         <EditText
+            android:id="@+id/password"
             android:layout_marginTop="15dp"
             android:gravity="center"
             android:layout_width="250dp"
@@ -41,15 +43,6 @@
             android:hint="@string/password"
             android:textColorHint="#000000"
             android:background="@drawable/custombutton"/>
-        <CheckBox
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/keep_me_signed_in"
-            android:textColor="#000000"
-            android:hint="@string/fffbf6"
-            android:layout_marginTop="15dp"
-            android:buttonTint="#000000"
-            />
         <Button
             android:id="@+id/login"
             android:layout_width="250dp"

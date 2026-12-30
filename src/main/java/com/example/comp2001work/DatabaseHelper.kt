@@ -4,36 +4,24 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 
 class DatabaseHelper(context: Context) :
-    SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
-
-    companion object {
-        private const val DATABASE_NAME = "EmployeeDatabase"
-        private const val DATABASE_VERSION = 1
-
-        const val TABLE_NAME = "Employees"
-        const val COL_ID = "employee_id"
-        const val COL_NAME = "employee_name"
-        const val COL_EMAIL = "employee_email"
-        const val COL_USERNAME = "employee_username"
-        const val COL_PASSWORD = "employee_password"
-        const val COL_STATUS = "employee_status"
-    }
+    SQLiteOpenHelper(context, "UserDB", null, 1) {
 
     override fun onCreate(db: SQLiteDatabase) {
-        val createTable = """
-            CREATE TABLE $TABLE_NAME (
-                $COL_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                $COL_NAME TEXT NOT NULL,
-                $COL_EMAIL TEXT NOT NULL,
-                $COL_USERNAME TEXT NOT NULL,
-                $COL_PASSWORD TEXT NOT NULL,
-                $COL_STATUS TEXT NOT NULL
+        db.execSQL("""
+            CREATE TABLE employees (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                email TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                salt TEXT NOT NULL,
+                status TEXT NOT NULL
             )
-        """.trimIndent()
-
-        db.execSQL(createTable)
+        """)
     }
 
     override fun onUpgrade(
@@ -41,99 +29,91 @@ class DatabaseHelper(context: Context) :
         oldVersion: Int,
         newVersion: Int
     ) {
-        db.execSQL("DROP TABLE IF EXISTS $TABLE_NAME")
-        onCreate(db)
+
     }
 
-    // INSERT
-    fun insertEmployee(name: String, email: String, username: String, password: String, status: String): Boolean {
-        val db = writableDatabase
+    private fun hashPassword(password: String, salt: ByteArray): String {
+        val spec = PBEKeySpec(password.toCharArray(), salt, 210000, 256)
+        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
 
-        val values = ContentValues().apply {
-            put(COL_NAME, name)
-            put(COL_EMAIL, email)
-            put(COL_USERNAME, username)
-            put(COL_PASSWORD, password)
-            put(COL_STATUS, status)
+        return try {
+            factory.generateSecret(spec).encoded.joinToString("") {
+                "%02x".format(it.toInt() and 0xff)
+            }
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
+    // REGISTER USER
+    fun registerUser(
+        username: String,
+        email: String,
+        password: String,
+        status: String
+    ): Boolean {
+
+        if (status != "Employee" && status != "Manager") {
+            return false
         }
 
-        val result = db.insert(TABLE_NAME, null, values)
-        db.close()
+        val salt = ByteArray(16)
+        SecureRandom().nextBytes(salt)
 
-        return result != -1L
+        val saltString = salt.joinToString("") {
+            "%02x".format(it.toInt() and 0xff)
+        }
+
+        val passwordHash = hashPassword(password, salt)
+
+        val values = ContentValues().apply {
+            put("username", username)
+            put("email", email)
+            put("password_hash", passwordHash)
+            put("salt", saltString)
+            put("status", status)
+        }
+
+        val db = writableDatabase
+
+        return try {
+            db.insertOrThrow("employees", null, values) != -1L
+        } catch (e: android.database.sqlite.SQLiteConstraintException) {
+            false
+        }
     }
 
-    // READ
-    fun getEmployees(): List<String> {
-        val Employees = mutableListOf<String>()
+    // LOGIN USER
+    fun loginUser(username: String, password: String): String? {
+
         val db = readableDatabase
 
-        val cursor = db.rawQuery(
-            "SELECT * FROM $TABLE_NAME",
-            null
-        )
+        db.rawQuery(
+            """
+        SELECT password_hash, salt, status
+        FROM employees
+        WHERE username = ?
+        """.trimIndent(),
+            arrayOf(username)
+        ).use { cursor ->
 
-        cursor.use {
-            while (it.moveToNext()) {
-                val id = it.getInt(it.getColumnIndexOrThrow(COL_ID))
-                val name = it.getString(
-                    it.getColumnIndexOrThrow(COL_NAME)
-                )
-                val email = it.getString(
-                    it.getColumnIndexOrThrow(COL_EMAIL)
-                )
-                val username = it.getString(
-                    it.getColumnIndexOrThrow(COL_USERNAME)
-                )
-                val password = it.getString(
-                    it.getColumnIndexOrThrow(COL_PASSWORD)
-                )
-                val status = it.getString(
-                    it.getColumnIndexOrThrow(COL_STATUS)
-                )
+            if (!cursor.moveToFirst()) return null
 
-                Employees.add("$id - $name - $email - $username - $password - $status")
+            val storedHash = cursor.getString(0)
+            val saltString = cursor.getString(1)
+            val employeeStatus = cursor.getString(2)
+
+            val salt = saltString.chunked(2).map {
+                it.toInt(16).toByte()
+            }.toByteArray()
+
+            val enteredHash = hashPassword(password, salt)
+
+            return if (storedHash == enteredHash) {
+                employeeStatus
+            } else {
+                null
             }
         }
-
-        db.close()
-        return Employees
-    }
-
-    // UPDATE
-    fun updateEmployee(id: Int, name: String, email: String, username: String, password: String, status: String): Boolean {
-        val db = writableDatabase
-
-        val values = ContentValues().apply {
-            put(COL_NAME, name)
-            put(COL_EMAIL, email)
-            put(COL_USERNAME, username)
-            put(COL_PASSWORD, password)
-            put(COL_STATUS, status)
-        }
-
-        val result = db.update(
-            TABLE_NAME,
-            values,
-            "$COL_ID = ?",
-            arrayOf(id.toString())
-        )
-
-        db.close()
-        return result > 0
-    }
-
-    // DELETE
-    fun deleteEmployee(id: Int): Boolean {
-        val db = writableDatabase
-
-        val result = db.delete(
-            TABLE_NAME,
-            "$COL_ID = ?",
-            arrayOf(id.toString())
-        )
-
-        db.close()
-        return result > 0
     }
 }
