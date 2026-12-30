@@ -7,8 +7,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import android.widget.TextView
 
 class settings : AppCompatActivity() {
+    private lateinit var dbHelper: DatabaseHelper
     private lateinit var logout_button: Button
     private lateinit var home_button: Button
     private lateinit var newPassword_button: Button
@@ -17,6 +19,20 @@ class settings : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_settings)
+
+        dbHelper = DatabaseHelper(this)
+
+        val session = getSharedPreferences(
+            "LoginSession",
+            MODE_PRIVATE
+        )
+
+        val userId = session.getInt("userId", -1)
+
+        if (userId == -1) {
+            finish()
+            return
+        }
 
         newPassword_button = findViewById<Button>(R.id.newP)
         logout_button = findViewById<Button>(R.id.logout)
