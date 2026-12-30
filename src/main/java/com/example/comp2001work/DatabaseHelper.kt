@@ -104,17 +104,17 @@ class DatabaseHelper(context: Context) :
         }
     }
 
-    fun loginUser(email: String, password: String): User? {
+    fun loginUser(username: String, password: String): User? {
 
         val db = readableDatabase
 
         db.rawQuery(
             """
         SELECT id, username, email, password_hash, salt, status
-        FROM users
-        WHERE email = ?
+        FROM employees
+        WHERE username = ?
         """.trimIndent(),
-            arrayOf(email)
+            arrayOf(username.trim())
         ).use { cursor ->
 
             if (!cursor.moveToFirst()) return null
@@ -143,7 +143,11 @@ class DatabaseHelper(context: Context) :
         val db = readableDatabase
 
         db.rawQuery(
-            "SELECT id, username, email, status FROM users WHERE id = ?",
+            """
+        SELECT id, username, email, status
+        FROM employees
+        WHERE id = ?
+        """.trimIndent(),
             arrayOf(userId.toString())
         ).use { cursor ->
 
@@ -159,5 +163,34 @@ class DatabaseHelper(context: Context) :
         }
 
         return null
+    }
+    fun updatePassword(userId: Int, newPassword: String): Boolean {
+
+        if (newPassword.length < 8) {
+            return false
+        }
+
+        val salt = ByteArray(16)
+        SecureRandom().nextBytes(salt)
+
+        val saltString = salt.joinToString("") {
+            "%02x".format(it.toInt() and 0xff)
+        }
+
+        val passwordHash = hashPassword(newPassword, salt)
+
+        val values = ContentValues().apply {
+            put("password_hash", passwordHash)
+            put("salt", saltString)
+        }
+
+        val db = writableDatabase
+
+        return db.update(
+            "employees",
+            values,
+            "id = ?",
+            arrayOf(userId.toString())
+        ) > 0
     }
 }

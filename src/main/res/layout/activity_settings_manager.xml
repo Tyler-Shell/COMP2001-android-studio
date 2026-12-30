@@ -41,29 +41,14 @@
             android:background="@drawable/circle2"
             android:gravity="center"
             android:textColor="#000000"/>
-        <TextView
-            android:layout_marginTop="5dp"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/Password"
-            android:background="@drawable/circle2"
-            android:gravity="center"
-            android:textColor="#000000"/>
 
         <EditText
+            android:id="@+id/newP"
             android:layout_marginTop="50dp"
             android:gravity="center"
             android:layout_width="250dp"
             android:layout_height="40dp"
             android:hint="@string/new_password"
-            android:textColorHint="#000000"
-            android:background="@drawable/custombutton"/>
-        <EditText
-            android:layout_marginTop="15dp"
-            android:gravity="center"
-            android:layout_width="250dp"
-            android:layout_height="40dp"
-            android:hint="@string/confirm_password"
             android:textColorHint="#000000"
             android:background="@drawable/custombutton"/>
         <Button
