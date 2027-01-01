@@ -10,7 +10,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 class RoomBookingDatabaseHelper(context: Context) :
-    SQLiteOpenHelper(context, "RoomBookingDB", null, 1) {
+    SQLiteOpenHelper(context, "RoomBookingDB", null, 2) {
 
     companion object {
         const val FREE = "FREE"
@@ -59,8 +59,24 @@ class RoomBookingDatabaseHelper(context: Context) :
 
             db.insertOrThrow("rooms", null, values)
         }
-
+        createBookingHistoryTable(db)
         generateBookingSlots(db)
+    }
+
+    private fun createBookingHistoryTable(db: SQLiteDatabase) {
+
+        db.execSQL("""
+        CREATE TABLE IF NOT EXISTS booking_history (
+            history_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            booking_id INTEGER NOT NULL,
+            room_id INTEGER NOT NULL,
+            booking_date TEXT NOT NULL,
+            start_hour INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            booking_action TEXT NOT NULL,
+            occurred_at TEXT NOT NULL
+        )
+    """)
     }
 
     override fun onUpgrade(
@@ -68,13 +84,59 @@ class RoomBookingDatabaseHelper(context: Context) :
         oldVersion: Int,
         newVersion: Int
     ) {
-
+        if (oldVersion < 2) {
+            createBookingHistoryTable(db)
+        }
     }
 
     override fun onOpen(db: SQLiteDatabase) {
         super.onOpen(db)
         removeExpiredBookings(db)
         generateBookingSlots(db)
+    }
+
+    private fun recordBookingHistory(
+        db: SQLiteDatabase,
+        bookingId: Int,
+        userId: Int,
+        action: String
+    ) {
+
+        db.rawQuery(
+            """
+        SELECT room_id, booking_date, start_hour
+        FROM bookings
+        WHERE booking_id = ?
+        """.trimIndent(),
+            arrayOf(bookingId.toString())
+        ).use { cursor ->
+
+            if (cursor.moveToFirst()) {
+
+                val values = ContentValues().apply {
+                    put("booking_id", bookingId)
+                    put("room_id", cursor.getInt(0))
+                    put("booking_date", cursor.getString(1))
+                    put("start_hour", cursor.getInt(2))
+                    put("user_id", userId)
+                    put("booking_action", action)
+
+                    put(
+                        "occurred_at",
+                        SimpleDateFormat(
+                            "yyyy-MM-dd HH:mm:ss",
+                            Locale.UK
+                        ).format(java.util.Date())
+                    )
+                }
+
+                db.insertOrThrow(
+                    "booking_history",
+                    null,
+                    values
+                )
+            }
+        }
     }
 
     private fun generateBookingSlots(db: SQLiteDatabase) {
@@ -208,54 +270,132 @@ class RoomBookingDatabaseHelper(context: Context) :
         userId: Int
     ): Boolean {
 
+        val db = writableDatabase
+
         val values = ContentValues().apply {
             put("user_id", userId)
             put("status", AWAITING_REVIEW)
         }
 
-        val updated = writableDatabase.update(
+        val updated = db.update(
             "bookings",
             values,
             "booking_id = ? AND status = ?",
             arrayOf(bookingId.toString(), FREE)
         )
 
-        android.util.Log.d(
-            "BOOKING_DEBUG",
-            "Booking ID: $bookingId, Updated rows: $updated"
-        )
+        if (updated > 0) {
+            recordBookingHistory(
+                db, bookingId, userId, "REQUESTED"
+            )
+        }
 
         return updated > 0
     }
 
     fun approveBooking(bookingId: Int): Boolean {
 
+        val db = writableDatabase
+
+        val userId = getBookingUserId(db, bookingId) ?: return false
+
         val values = ContentValues().apply {
             put("status", BOOKED)
         }
 
-        return writableDatabase.update(
+        val updated = db.update(
             "bookings",
             values,
             "booking_id = ? AND status = ?",
             arrayOf(bookingId.toString(), AWAITING_REVIEW)
-        ) > 0
+        )
+
+        if (updated > 0) {
+            recordBookingHistory(
+                db, bookingId, userId, "APPROVED"
+            )
+        }
+
+        return updated > 0
     }
 
+    fun getUserBookingHistory(userId: Int): List<BookingHistory> {
 
+        val history = mutableListOf<BookingHistory>()
+
+        val db = readableDatabase
+
+        db.rawQuery(
+            """
+        SELECT history_id, booking_id, room_id,
+       booking_date, start_hour, booking_action, occurred_at
+        FROM booking_history
+        WHERE user_id = ?
+        ORDER BY occurred_at DESC, history_id DESC
+        """.trimIndent(),
+            arrayOf(userId.toString())
+        ).use { cursor ->
+
+            while (cursor.moveToNext()) {
+
+                history.add(
+                    BookingHistory(
+                        historyId = cursor.getInt(0),
+                        bookingId = cursor.getInt(1),
+                        roomId = cursor.getInt(2),
+                        date = cursor.getString(3),
+                        startHour = cursor.getInt(4),
+                        action = cursor.getString(5),
+                        occurredAt = cursor.getString(6)
+                    )
+                )
+            }
+        }
+
+        return history
+    }
+    private fun getBookingUserId(
+        db: SQLiteDatabase,
+        bookingId: Int
+    ): Int? {
+
+        db.rawQuery(
+            "SELECT user_id FROM bookings WHERE booking_id = ?",
+            arrayOf(bookingId.toString())
+        ).use { cursor ->
+
+            if (cursor.moveToFirst() && !cursor.isNull(0)) {
+                return cursor.getInt(0)
+            }
+        }
+
+        return null
+    }
     fun rejectBooking(bookingId: Int): Boolean {
+
+        val db = writableDatabase
+
+        val userId = getBookingUserId(db, bookingId) ?: return false
 
         val values = ContentValues().apply {
             put("status", FREE)
             putNull("user_id")
         }
 
-        return writableDatabase.update(
+        val updated = db.update(
             "bookings",
             values,
             "booking_id = ? AND status = ?",
             arrayOf(bookingId.toString(), AWAITING_REVIEW)
-        ) > 0
+        )
+
+        if (updated > 0) {
+            recordBookingHistory(
+                db, bookingId, userId, "DENIED"
+            )
+        }
+
+        return updated > 0
     }
     private fun removeExpiredBookings(db: SQLiteDatabase) {
 
@@ -354,34 +494,61 @@ class RoomBookingDatabaseHelper(context: Context) :
     }
     fun cancelBooking(bookingId: Int): Boolean {
 
+        val db = writableDatabase
+
+        val userId = getBookingUserId(db, bookingId) ?: return false
+
         val values = ContentValues().apply {
             put("status", FREE)
             putNull("user_id")
         }
 
-        return writableDatabase.update(
+        val updated = db.update(
             "bookings",
             values,
             "booking_id = ? AND status = ?",
             arrayOf(bookingId.toString(), BOOKED)
-        ) > 0
+        )
+
+        if (updated > 0) {
+            recordBookingHistory(
+                db, bookingId, userId, "CANCELLED"
+            )
+        }
+
+        return updated > 0
     }
     fun autoApproveManagerBooking(
         bookingId: Int,
         managerId: Int
     ): Boolean {
 
+        val db = writableDatabase
+
         val values = ContentValues().apply {
             put("user_id", managerId)
             put("status", BOOKED)
         }
 
-        return writableDatabase.update(
+        val updated = db.update(
             "bookings",
             values,
             "booking_id = ? AND status = ?",
             arrayOf(bookingId.toString(), FREE)
-        ) > 0
+        )
+
+        if (updated > 0) {
+
+            recordBookingHistory(
+                db, bookingId, managerId, "REQUESTED"
+            )
+
+            recordBookingHistory(
+                db, bookingId, managerId, "AUTO_APPROVED"
+            )
+        }
+
+        return updated > 0
     }
     fun getUserBookings(userId: Int): List<BookingSlot> {
 
