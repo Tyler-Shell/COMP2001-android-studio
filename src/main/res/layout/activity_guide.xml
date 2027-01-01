@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#B6D0D9"
-    tools:context=".login">
+    tools:context=".guide">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -19,38 +19,123 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/userguide"
+            android:text="Employee Guide"
             android:background="@drawable/circle"
             android:gravity="center"
-            android:textColor="#000000"/>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/booking_guide"
-            android:background="@drawable/circle3"
-            android:gravity="center"
-            android:textColor="#000000"/>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/cancellation_guide"
-            android:background="@drawable/circle3"
-            android:gravity="center"
-            android:textColor="#000000"/>
+            android:textColor="#000000"
+            android:textSize="24sp"
+            android:padding="12dp"/>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true"
+            android:layout_marginTop="10dp">
+
+            <TextView
+                android:id="@+id/employeeGuideText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="EMPLOYEE ROOM BOOKING GUIDE
+
+1. LOG IN
+
+Log in using your employee username and password.
+
+2. CHOOSE A ROOM
+
+From the home menu, select the booking page and choose Room 1, Room 2 or Room 3.
+
+3. SELECT A TIME SLOT
+
+Browse the available time slots. Slots marked FREE are available to request.
+
+4. REQUEST YOUR BOOKING
+
+Click an available time slot to submit your booking request.
+
+5. WAIT FOR APPROVAL
+
+Your request will be marked AWAITING REVIEW until a Manager makes a decision.
+
+6. CHECK YOUR BOOKINGS
+
+Visit Current Bookings to see your pending requests and confirmed bookings.
+
+7. VIEW BOOKING HISTORY
+
+Visit Notifications to see your previous requests, approvals, denials and cancellations.
+"
+                android:textSize="18sp"
+                android:textColor="#000000"
+                android:lineSpacingExtra="8dp"
+                android:gravity="start"
+                android:padding="16dp"
+                android:fontFamily="sans"
+                android:layout_margin="5dp"/>
+
+        </ScrollView>
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true"
+            android:layout_marginTop="10dp">
+
+            <TextView
+                android:id="@+id/managerGuideText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="MANAGER ROOM BOOKING GUIDE
+
+1. LOG IN
+
+Log in using your Manager username and password.
+
+2. VIEW ROOM BOOKINGS
+
+From the Manager home menu, select the room you wish to manage (Room 1, Room 2 or Room 3).
+
+3. REVIEW REQUESTS
+
+Look through the available time slots. Requests marked AWAITING REVIEW require your attention.
+
+4. APPROVE A REQUEST
+
+Select an awaiting request and choose APPROVE to confirm the booking. Its status will change to BOOKED.
+
+5. DENY A REQUEST
+
+If a request cannot be accepted, select REJECT. The slot will become FREE and available for someone else to request.
+
+6. CANCEL A BOOKING
+
+Find an existing BOOKED slot and select CANCEL to release the room for other users.
+
+7. BOOK A ROOM YOURSELF
+
+Managers can also select FREE slots to book rooms. Manager bookings are automatically approved.
+"
+                android:textSize="18sp"
+                android:textColor="#000000"
+                android:lineSpacingExtra="8dp"
+                android:gravity="start"
+                android:padding="16dp"
+                android:fontFamily="sans"
+                android:layout_margin="5dp"/>
+
+        </ScrollView>
 
         <Button
-
             android:id="@+id/home2"
             android:layout_width="250dp"
             android:layout_height="40dp"
             android:text="Home"
             android:textAllCaps="false"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="15dp"
             android:background="@drawable/custombutton2"
             android:textColor="#000000"/>
-
-
-
 
     </LinearLayout>
 

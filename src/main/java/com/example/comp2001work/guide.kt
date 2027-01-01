@@ -3,6 +3,7 @@ package com.example.comp2001work
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -15,10 +16,45 @@ class guide : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_guide)
 
-        home2_button = findViewById<Button>(R.id.home2)
-        home2_button.setOnClickListener {
-            val intent = Intent(this, home::class.java)
-            startActivity(intent)
+        findViewById<Button>(R.id.home2).setOnClickListener {
+
+            val session = getSharedPreferences(
+                "LoginSession",
+                MODE_PRIVATE
+            )
+
+            val userId = session.getInt("userId", -1)
+
+            val userDatabase = DatabaseHelper(this)
+            val user = userDatabase.getUserById(userId)
+
+            if (user != null) {
+
+                val intent = when (user.status) {
+
+                    "Manager" -> Intent(this, homemanager::class.java)
+
+                    "Employee" -> Intent(this, home::class.java)
+
+                    else -> null
+                }
+
+                if (intent != null) {
+                    startActivity(intent)
+                    finish()
+                }
+
+            } else {
+
+                Toast.makeText(
+                    this,
+                    "Please log in again",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                startActivity(Intent(this, login::class.java))
+                finish()
+            }
         }
     }
 }
