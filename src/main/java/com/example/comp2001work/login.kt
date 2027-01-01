@@ -30,7 +30,6 @@ class login : AppCompatActivity() {
             val username = etName.text.toString().trim()
             val password = etPassword.text.toString()
 
-
             val user = dbHelper.loginUser(username, password)
 
             if (user != null) {

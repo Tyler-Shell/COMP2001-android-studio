@@ -54,6 +54,11 @@ class DatabaseHelper(context: Context) :
 
     }
 
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+
+        resetAdminPassword(db)
+    }
     private fun hashPassword(password: String, salt: ByteArray): String {
         val spec = PBEKeySpec(password.toCharArray(), salt, 210000, 256)
         val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
@@ -192,5 +197,36 @@ class DatabaseHelper(context: Context) :
             "id = ?",
             arrayOf(userId.toString())
         ) > 0
+    }
+    private fun resetAdminPassword(db: SQLiteDatabase) {
+
+        val password = "ADMIN"
+
+        val salt = ByteArray(16)
+        SecureRandom().nextBytes(salt)
+
+        val saltString = salt.joinToString("") {
+            "%02x".format(it.toInt() and 0xff)
+        }
+
+        val passwordHash = hashPassword(password, salt)
+
+        val values = ContentValues().apply {
+            put("password_hash", passwordHash)
+            put("salt", saltString)
+            put("status", "Manager")
+        }
+
+        val updated = db.update(
+            "employees",
+            values,
+            "email = ?",
+            arrayOf("admin@example.com")
+        )
+
+        android.util.Log.d(
+            "DatabaseHelper",
+            "Admin reset. Rows updated: $updated"
+        )
     }
 }

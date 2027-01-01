@@ -73,7 +73,7 @@ class RoomBookingDatabaseHelper(context: Context) :
 
     override fun onOpen(db: SQLiteDatabase) {
         super.onOpen(db)
-
+        removeExpiredBookings(db)
         generateBookingSlots(db)
     }
 
@@ -86,20 +86,31 @@ class RoomBookingDatabaseHelper(context: Context) :
 
         val calendar = Calendar.getInstance()
 
+
+        val currentHour = calendar.get(Calendar.HOUR_OF_DAY)
+        val currentMinute = calendar.get(Calendar.MINUTE)
+
+        var startHour = ((currentHour + 1) / 2) * 2
+
+
+        if (startHour >= 24) {
+            calendar.add(Calendar.DAY_OF_MONTH, 1)
+            startHour = 0
+        }
+
         db.beginTransaction()
 
         try {
 
-            // Generate slots for today and the next two days
             for (day in 0 until DATABASE_DAYS) {
 
                 val date = formatter.format(calendar.time)
 
-                // Three rooms
+                val firstHour = if (day == 0) startHour else 0
+
                 for (roomId in 1..3) {
 
-                    // Twelve two-hour slots per day
-                    for (hour in 0 until 24 step SLOT_DURATION) {
+                    for (hour in firstHour until 24 step SLOT_DURATION) {
 
                         val values = ContentValues().apply {
                             put("room_id", roomId)
@@ -117,7 +128,6 @@ class RoomBookingDatabaseHelper(context: Context) :
                     }
                 }
 
-                // Move to the next day
                 calendar.add(Calendar.DAY_OF_MONTH, 1)
             }
 
@@ -203,12 +213,19 @@ class RoomBookingDatabaseHelper(context: Context) :
             put("status", AWAITING_REVIEW)
         }
 
-        return writableDatabase.update(
+        val updated = writableDatabase.update(
             "bookings",
             values,
             "booking_id = ? AND status = ?",
             arrayOf(bookingId.toString(), FREE)
-        ) > 0
+        )
+
+        android.util.Log.d(
+            "BOOKING_DEBUG",
+            "Booking ID: $bookingId, Updated rows: $updated"
+        )
+
+        return updated > 0
     }
 
     fun approveBooking(bookingId: Int): Boolean {
@@ -240,4 +257,100 @@ class RoomBookingDatabaseHelper(context: Context) :
             arrayOf(bookingId.toString(), AWAITING_REVIEW)
         ) > 0
     }
+    private fun removeExpiredBookings(db: SQLiteDatabase) {
+
+        val formatter = SimpleDateFormat(
+            "yyyy-MM-dd HH:mm",
+            Locale.UK
+        )
+
+        val calendar = Calendar.getInstance()
+
+        calendar.add(Calendar.HOUR_OF_DAY, -2)
+
+        val cutoffTime = calendar.timeInMillis
+
+        val cursor = db.rawQuery(
+            """
+        SELECT booking_id, booking_date, start_hour
+        FROM bookings
+        """.trimIndent(),
+            null
+        )
+
+        val expiredIds = mutableListOf<String>()
+
+        cursor.use {
+
+            while (it.moveToNext()) {
+
+                val bookingId = it.getInt(0)
+                val date = it.getString(1)
+                val startHour = it.getInt(2)
+
+                val bookingStart = formatter.parse(
+                    "$date ${String.format("%02d", startHour)}:00"
+                )
+
+                if (bookingStart != null) {
+
+                    val bookingEnd = bookingStart.time +
+                            SLOT_DURATION * 60 * 60 * 1000L
+
+                    if (bookingEnd <= cutoffTime) {
+                        expiredIds.add(bookingId.toString())
+                    }
+                }
+            }
+        }
+
+        expiredIds.forEach { id ->
+
+            db.delete(
+                "bookings",
+                "booking_id = ?",
+                arrayOf(id)
+            )
+        }
+    }
+
+    fun getFreeRoomBookings(roomId: Int): List<BookingSlot> {
+
+        val bookings = mutableListOf<BookingSlot>()
+
+        val db = readableDatabase
+
+        db.rawQuery(
+            """
+        SELECT booking_id, room_id, booking_date,
+               start_hour, user_id, status
+        FROM bookings
+        WHERE room_id = ? AND status = ?
+        ORDER BY booking_date, start_hour
+        """.trimIndent(),
+            arrayOf(roomId.toString(), FREE)
+        ).use { cursor ->
+
+            while (cursor.moveToNext()) {
+
+                bookings.add(
+                    BookingSlot(
+                        bookingId = cursor.getInt(0),
+                        roomId = cursor.getInt(1),
+                        date = cursor.getString(2),
+                        startHour = cursor.getInt(3),
+                        userId = if (cursor.isNull(4))
+                            null else cursor.getInt(4),
+                        status = cursor.getString(5)
+                    )
+                )
+            }
+        }
+        android.util.Log.d(
+            "BOOKING_DEBUG",
+            "Free bookings for room $roomId: ${bookings.size}"
+        )
+        return bookings
+    }
+
 }

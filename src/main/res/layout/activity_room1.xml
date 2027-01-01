@@ -23,51 +23,20 @@
             android:background="@drawable/circle"
             android:gravity="center"
             android:textColor="#000000"/>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Date1"
-            android:background="@drawable/circle2"
-            android:gravity="center"
-            android:textColor="#000000"/>
-        <Button
-            android:layout_width="250dp"
-            android:layout_height="40dp"
-            android:text="Book"
-            android:textAllCaps="false"
 
-            android:background="@drawable/custombutton2"
-            android:textColor="#000000"/>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Date2"
-            android:background="@drawable/circle2"
-            android:gravity="center"
-            android:textColor="#000000"/>
-        <Button
-            android:layout_width="250dp"
-            android:layout_height="40dp"
-            android:text="Book"
-            android:textAllCaps="false"
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
 
-            android:background="@drawable/custombutton2"
-            android:textColor="#000000"/>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Date3"
-            android:background="@drawable/circle2"
-            android:gravity="center"
-            android:textColor="#000000"/>
-        <Button
-            android:layout_width="250dp"
-            android:layout_height="40dp"
-            android:text="Book"
-            android:textAllCaps="false"
+            <LinearLayout
+                android:id="@+id/room1BookingsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
 
-            android:background="@drawable/custombutton2"
-            android:textColor="#000000"/>
+        </ScrollView>
 
         <Button
 
