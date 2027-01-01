@@ -352,5 +352,75 @@ class RoomBookingDatabaseHelper(context: Context) :
         )
         return bookings
     }
+    fun cancelBooking(bookingId: Int): Boolean {
 
+        val values = ContentValues().apply {
+            put("status", FREE)
+            putNull("user_id")
+        }
+
+        return writableDatabase.update(
+            "bookings",
+            values,
+            "booking_id = ? AND status = ?",
+            arrayOf(bookingId.toString(), BOOKED)
+        ) > 0
+    }
+    fun autoApproveManagerBooking(
+        bookingId: Int,
+        managerId: Int
+    ): Boolean {
+
+        val values = ContentValues().apply {
+            put("user_id", managerId)
+            put("status", BOOKED)
+        }
+
+        return writableDatabase.update(
+            "bookings",
+            values,
+            "booking_id = ? AND status = ?",
+            arrayOf(bookingId.toString(), FREE)
+        ) > 0
+    }
+    fun getUserBookings(userId: Int): List<BookingSlot> {
+
+        val bookings = mutableListOf<BookingSlot>()
+
+        val db = readableDatabase
+
+        db.rawQuery(
+            """
+        SELECT booking_id, room_id, booking_date,
+               start_hour, user_id, status
+        FROM bookings
+        WHERE user_id = ?
+        AND status IN (?, ?)
+        ORDER BY booking_date, start_hour
+        """.trimIndent(),
+            arrayOf(
+                userId.toString(),
+                AWAITING_REVIEW,
+                BOOKED
+            )
+        ).use { cursor ->
+
+            while (cursor.moveToNext()) {
+
+                bookings.add(
+                    BookingSlot(
+                        bookingId = cursor.getInt(0),
+                        roomId = cursor.getInt(1),
+                        date = cursor.getString(2),
+                        startHour = cursor.getInt(3),
+                        userId = if (cursor.isNull(4))
+                            null else cursor.getInt(4),
+                        status = cursor.getString(5)
+                    )
+                )
+            }
+        }
+
+        return bookings
+    }
 }

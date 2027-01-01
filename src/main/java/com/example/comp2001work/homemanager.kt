@@ -10,7 +10,6 @@ import androidx.core.view.WindowInsetsCompat
 
 class homemanager : AppCompatActivity() {
     private lateinit var settings2_button: Button
-    private lateinit var request_button: Button
     private lateinit var bookings_button: Button
     private lateinit var book_button: Button
     private lateinit var guide_button: Button
@@ -26,11 +25,6 @@ class homemanager : AppCompatActivity() {
         guide_button = findViewById<Button>(R.id.guide)
         guide_button.setOnClickListener {
             val intent = Intent(this, guide::class.java)
-            startActivity(intent)
-        }
-        request_button = findViewById<Button>(R.id.request)
-        request_button.setOnClickListener {
-            val intent = Intent(this, request::class.java)
             startActivity(intent)
         }
         bookings_button = findViewById<Button>(R.id.currentbookings)

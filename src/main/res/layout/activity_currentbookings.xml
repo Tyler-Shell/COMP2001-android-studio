@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#B6D0D9"
-    tools:context=".login">
+    tools:context=".currentbookings">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -23,66 +23,30 @@
             android:background="@drawable/circle"
             android:gravity="center"
             android:textColor="#000000"/>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Booking Example"
-            android:background="@drawable/circle2"
-            android:gravity="center"
-            android:layout_marginTop="50dp"
-            android:textColor="#000000"/>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Booking Date"
-            android:background="@drawable/circle2"
-            android:gravity="center"
-            android:textColor="#000000"/>
-        <Button
 
-            android:layout_width="250dp"
-            android:layout_height="40dp"
-            android:text="Cancel"
-            android:textAllCaps="false"
-            android:background="@drawable/custombutton2"
-            android:textColor="#000000"/>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Booked Room Number"
-            android:background="@drawable/circle2"
-            android:gravity="center"
-            android:layout_marginTop="50dp"
-            android:textColor="#000000"/>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Booking Date"
-            android:background="@drawable/circle2"
-            android:gravity="center"
-            android:textColor="#000000"/>
-        <Button
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
 
-            android:layout_width="250dp"
-            android:layout_height="40dp"
-            android:text="Cancel"
-            android:textAllCaps="false"
-            android:background="@drawable/custombutton2"
-            android:textColor="#000000"/>
+            <LinearLayout
+                android:id="@+id/currentBookingsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+        </ScrollView>
 
         <Button
-
             android:id="@+id/home2"
             android:layout_width="250dp"
             android:layout_height="40dp"
             android:text="Home"
             android:textAllCaps="false"
-            android:layout_marginTop="200dp"
+            android:layout_marginTop="20dp"
             android:background="@drawable/custombutton2"
             android:textColor="#000000"/>
-
-
-
 
     </LinearLayout>
 

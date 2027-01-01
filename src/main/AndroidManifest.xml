@@ -15,13 +15,13 @@
             android:name=".account"
             android:exported="false" />
         <activity
-            android:name=".room2_manager"
+            android:name=".ManagerRoom3"
             android:exported="false" />
         <activity
-            android:name=".Room1_manager"
+            android:name=".ManagerRoom2"
             android:exported="false" />
         <activity
-            android:name=".request"
+            android:name=".ManagerRoom1"
             android:exported="false" />
         <activity
             android:name=".SettingsManager"
